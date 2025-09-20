@@ -1,0 +1,19 @@
+# Deployments Directory
+
+This directory contains deployment records and backend integration files.
+
+Files are automatically generated during deployment:
+- `backend-integration-{network}.json` - Contract addresses and network info for backend
+- `{network}-{timestamp}.json` - Detailed deployment records with gas costs
+
+## Usage
+
+After running deployment:
+```bash
+npx hardhat run scripts/deploy.js --network localhost
+```
+
+Check this directory for:
+- Contract addresses for your backend
+- Deployment verification data
+- Gas cost analysis

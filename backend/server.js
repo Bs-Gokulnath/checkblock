@@ -34,6 +34,9 @@ import cors from "cors";
 
 import authRoutes from "./routes/auth.js";
 import assetRoutes from "./routes/Asset.js"; 
+import inspectionRoutes from "./routes/inspection.js";
+import userRoutes from "./routes/userRoutes.js";
+import blockchainService from "./services/blockchainService.js";
  
 
 dotenv.config();
@@ -44,18 +47,73 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-// DB connection
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB Connected'))
-  .catch(err => console.error(err));
+// DB connection with error handling
+mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI)
+  .then(() => console.log('✅ MongoDB Connected'))
+  .catch(err => {
+    console.error('❌ MongoDB connection error:', err.message);
+    console.log('⚠️ Continuing without MongoDB - blockchain features will still work');
+  });
+
+// Handle MongoDB connection errors gracefully
+mongoose.connection.on('error', (err) => {
+  console.error('❌ MongoDB runtime error:', err.message);
+});
+
+mongoose.connection.on('disconnected', () => {
+  console.log('⚠️ MongoDB disconnected');
+});
+
+// Initialize blockchain service
+blockchainService.initialize()
+  .then(() => console.log('✅ Blockchain service ready'))
+  .catch(err => console.error('❌ Blockchain service error:', err));
 
 // test route
 app.get('/', (req, res) => {
   res.send('Backend is running 🚀');
 });
 
+// Blockchain status endpoint
+app.get('/api/blockchain/status', async (req, res) => {
+  try {
+    console.log('🔍 Blockchain status endpoint called');
+    
+    if (!blockchainService) {
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Blockchain service not available' 
+      });
+    }
+
+    const status = await blockchainService.getStatus();
+    console.log('📊 Status result:', JSON.stringify(status, null, 2));
+    
+    res.json({ success: true, blockchain: status });
+  } catch (error) {
+    console.error('❌ Status endpoint error:', error.message);
+    console.error('Stack trace:', error.stack);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/inspections', inspectionRoutes);
+app.use('/api/users', userRoutes);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`Server running on ${PORT}`));
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`Server running on 127.0.0.1:${PORT}`);
+});
+
+// Add error handling
+process.on('uncaughtException', (error) => {
+  console.error('❌ Uncaught Exception:', error);
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('❌ Unhandled Rejection at:', promise, 'reason:', reason);
+  process.exit(1);
+});

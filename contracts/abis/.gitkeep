@@ -1,0 +1,18 @@
+# ABIs Directory
+
+This directory contains Application Binary Interface (ABI) files for backend integration.
+
+Files are automatically generated during deployment:
+- `AccessControl.json` - ABI for user management
+- `AssetRegistry.json` - ABI for asset operations
+- `InspectionRecords.json` - ABI for inspection logging
+- `AuditLogger.json` - ABI for audit operations
+- `UserRegistry.json` - ABI for extended user features
+- `TrackManagementSystem.json` - ABI for main orchestrator
+
+## Usage in Backend
+
+```javascript
+const TrackManagementSystemABI = require('./contracts/abis/TrackManagementSystem.json');
+const contract = new ethers.Contract(address, TrackManagementSystemABI, provider);
+```
